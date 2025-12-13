@@ -1,0 +1,107 @@
+version: '3.8'
+
+services:
+  opa-server:
+    image: openpolicyagent/opa:latest-alpine
+    container_name: mcp-opa-server
+    ports:
+      - "8181:8181"
+    volumes:
+      - ./control-plane/policies:/policies:ro
+    command:
+      - "run"
+      - "--server"
+      - "--addr=0.0.0.0:8181"
+      - "/policies"
+
+  control-plane:
+    build:
+      context: .
+      dockerfile: control-plane/Dockerfile
+    container_name: mcp-control-plane
+    ports:
+      - "3000:3000"
+    environment:
+      RUST_LOG: info
+      OPA_SERVER_URL: http://opa-server:8181
+    depends_on:
+      - opa-server
+
+  research-agent:
+    build:
+      context: .
+      dockerfile: agents/research_agent/Dockerfile
+    container_name: mcp-research-agent
+    depends_on:
+      - control-plane
+    environment:
+      CONTROL_PLANE_URL: http://control-plane:3000
+
+  compliance-agent:
+    build:
+      context: .
+      dockerfile: agents/compliance_agent/Dockerfile
+    container_name: mcp-compliance-agent
+    depends_on:
+      - control-plane
+    environment:
+      CONTROL_PLANE_URL: http://control-plane:3000
+
+  risk-agent:
+    build:
+      context: .
+      dockerfile: agents/risk_agent/Dockerfile
+    container_name: mcp-risk-agent
+    depends_on:
+      - control-plane
+    environment:
+      CONTROL_PLANE_URL: http://control-plane:3000
+
+  data-guard-agent:
+    build:
+      context: .
+      dockerfile: agents/data_guard_agent/Dockerfile
+    container_name: mcp-data-guard-agent
+    depends_on:
+      - control-plane
+    environment:
+      CONTROL_PLANE_URL: http://control-plane:3000
+
+  redis:
+    image: redis:7-alpine
+    container_name: mcp-redis
+    ports:
+      - "6379:6379"
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: mcp-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    depends_on:
+      - redis
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: mcp-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: false
+    volumes:
+      - ./monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus_data:
+  grafana_data:

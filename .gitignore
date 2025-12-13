@@ -1,0 +1,9 @@
+.DS_Store
+
+**/Cargo.lock
+
+/.venv
+.env
+/.idea
+/.vscode
+/control-plane/target
