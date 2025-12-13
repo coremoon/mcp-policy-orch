@@ -65,10 +65,10 @@
                    │
         ┌──────────┴──────────┐
         │                     │
-   ┌────▼────┐         ┌─────▼──────┐
-   │  Agents │         │ Infrastructure
-   │ (Python)│         │ (Redis, etc)
-   └─────────┘         └────────────┘
+   ┌────▼────┐         ┌──────▼─────────┐
+   │  Agents │         │ Infrastructure |
+   │ (Python)│         │ (Redis, etc).  |
+   └─────────┘         └────────────────┘
 ```
 
 ### **Legacy vs OPA Comparison**
@@ -95,7 +95,7 @@
 
 ```bash
 # Clone and navigate
-cd /Users/ok/_claude/mcp-policy-orch
+cd mcp-policy-orch
 
 # Start all services
 docker-compose up --build
